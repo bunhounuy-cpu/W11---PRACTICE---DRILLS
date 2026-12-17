@@ -41,23 +41,61 @@ class _GroceryScreenState extends State<GroceryScreen> {
     });
   }
 
+  // bonus part 1
+  final Set<String> _selectedIds = {};
+  bool get _isSelectionMode => _selectedIds.isNotEmpty;
+  void _toggleSelection(String id) {
+    setState(() {
+      if (_selectedIds.contains(id)) {
+        _selectedIds.remove(id);
+      } else {
+        _selectedIds.add(id);
+      }
+    });
+  }
+
+  void _clearSelection() {
+    setState(() {
+      _selectedIds.clear();
+    });
+  }
+
+  void _deleteSelectedGroceries() {
+    setState(() {
+      for (final id in _selectedIds) {
+        widget.groceryService.removeGrocery(id);
+      }
+      _selectedIds.clear();
+    });
+  }
+
   Widget get content {
     Widget content = const Center(child: Text('No items added yet.'));
 
     List<Grocery> allGrocery = widget.groceryService.groceries;
     if (allGrocery.isNotEmpty) {
       content = ListView.builder(
-        itemCount: widget.groceryService.groceries.length,
+        itemCount: allGrocery.length,
         itemBuilder: (context, index) {
-          Grocery grocery = widget.groceryService.groceries[index];
+          Grocery grocery = allGrocery[index];
+          final isSelected = _selectedIds.contains(grocery.id);
 
-          // TODO Part 4 : wrap the tile in a Dismissible to remove it on swipe
           return Dismissible(
             key: Key(grocery.id),
+            direction: _isSelectionMode
+                ? DismissDirection.none
+                : DismissDirection.horizontal,
             onDismissed: (direction) {
               onRemoveGrocery(grocery);
             },
-            child: GroceryTile(grocery: grocery),
+            child: GroceryTile(
+              grocery: grocery,
+              isSelected: isSelected,
+              onLongPress: () => _toggleSelection(grocery.id),
+              onTap: _isSelectionMode
+                  ? () => _toggleSelection(grocery.id)
+                  : null,
+            ),
           );
         },
       );
@@ -69,10 +107,30 @@ class _GroceryScreenState extends State<GroceryScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        actions: [
-          IconButton(onPressed: onCreateGrocery, icon: Icon(Icons.add)),
-        ],
-        title: const Text('Your Groceries'),
+        leading: _isSelectionMode
+            ? IconButton(
+                onPressed: _clearSelection,
+                icon: const Icon(Icons.close),
+              )
+            : null,
+        title: Text(
+          _isSelectionMode
+              ? '${_selectedIds.length} selected'
+              : 'Your Groceries',
+        ),
+        actions: _isSelectionMode
+            ? [
+                IconButton(
+                  onPressed: _deleteSelectedGroceries,
+                  icon: const Icon(Icons.delete),
+                ),
+              ]
+            : [
+                IconButton(
+                  onPressed: onCreateGrocery,
+                  icon: const Icon(Icons.add),
+                ),
+              ],
       ),
       body: content,
     );
