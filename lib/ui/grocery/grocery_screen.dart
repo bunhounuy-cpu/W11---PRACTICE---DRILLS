@@ -16,34 +16,10 @@ class GroceryScreen extends StatefulWidget {
 }
 
 class _GroceryScreenState extends State<GroceryScreen> {
-  void onCreateGrocery() async {
-    // TODO Task 1.3 : open the GroceryForm in a modal bottom sheet
-    final newGrocery = await showModalBottomSheet<Grocery>(
-      isScrollControlled: true,
-      context: context,
-      builder: (ctx) => const GroceryForm(),
-    );
-
-    // TODO Part 3 : get the created grocery,
-    //   add it using the grocery service and refresh the screen
-    if (newGrocery != null) {
-      setState(() {
-        widget.groceryService.addGrocery(newGrocery);
-      });
-    }
-  }
-
-  // TODO Part 4 : create onRemoveGrocery(Grocery grocery)
-  //   remove the grocery using the grocery service and refresh the screen
-  void onRemoveGrocery(Grocery grocery) {
-    setState(() {
-      widget.groceryService.removeGrocery(grocery.id);
-    });
-  }
-
-  // bonus part 1
   final Set<String> _selectedIds = {};
+
   bool get _isSelectionMode => _selectedIds.isNotEmpty;
+
   void _toggleSelection(String id) {
     setState(() {
       if (_selectedIds.contains(id)) {
@@ -66,6 +42,40 @@ class _GroceryScreenState extends State<GroceryScreen> {
         widget.groceryService.removeGrocery(id);
       }
       _selectedIds.clear();
+    });
+  }
+
+  void onCreateGrocery() async {
+    final newGrocery = await showModalBottomSheet<Grocery>(
+      isScrollControlled: true,
+      context: context,
+      builder: (ctx) => const GroceryForm(),
+    );
+
+    if (newGrocery != null) {
+      setState(() {
+        widget.groceryService.addGrocery(newGrocery);
+      });
+    }
+  }
+
+  void onEditGrocery(Grocery grocery) async {
+    final updatedGrocery = await showModalBottomSheet<Grocery>(
+      isScrollControlled: true,
+      context: context,
+      builder: (ctx) => GroceryForm(groceryToEdit: grocery),
+    );
+
+    if (updatedGrocery != null) {
+      setState(() {
+        widget.groceryService.updateGrocery(updatedGrocery);
+      });
+    }
+  }
+
+  void onRemoveGrocery(Grocery grocery) {
+    setState(() {
+      widget.groceryService.removeGrocery(grocery.id);
     });
   }
 
@@ -94,7 +104,7 @@ class _GroceryScreenState extends State<GroceryScreen> {
               onLongPress: () => _toggleSelection(grocery.id),
               onTap: _isSelectionMode
                   ? () => _toggleSelection(grocery.id)
-                  : null,
+                  : () => onEditGrocery(grocery),
             ),
           );
         },

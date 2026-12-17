@@ -1,113 +1,167 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:grocery_project/models/grocery.dart';
 
 class GroceryForm extends StatefulWidget {
-  const GroceryForm({super.key});
+  const GroceryForm({super.key, this.groceryToEdit});
+
+  final Grocery? groceryToEdit;
 
   @override
   State<GroceryForm> createState() => _GroceryFormState();
 }
 
 class _GroceryFormState extends State<GroceryForm> {
-  String itenName = "";
+  String _enteredName = '';
+  String _enteredQuantity = '';
+  GroceryCategory _selectedCategory = GroceryCategory.fruit;
 
-  bool get showMessage => itenName.isNotEmpty;
-  bool get isValueValid => itenName.length >= 5 && itenName.contains("ronan");
+  late final TextEditingController _nameController;
+  late final TextEditingController _quantityController;
 
-  String get messageText =>
-      isValueValid ? "Valid" : "5 chars min and should contain ronan";
+  bool get _isEditMode => widget.groceryToEdit != null;
 
-  Color get messageColor => isValueValid ? Colors.green : Colors.red;
+  @override
+  void initState() {
+    super.initState();
+    final existing = widget.groceryToEdit;
 
-  // TODO Task 2.1 : add the quantity state + its validation (between 5 and 10)
-  String quantity = '';
-  int? get _parsedQuantity => int.tryParse(quantity);
+    if (existing != null) {
+      _enteredName = existing.name;
+      _enteredQuantity = existing.quantity.toString();
+      _selectedCategory = existing.category;
+    }
+
+    _nameController = TextEditingController(text: _enteredName);
+    _quantityController = TextEditingController(text: _enteredQuantity);
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _quantityController.dispose();
+    super.dispose();
+  }
+
+  // Name validation (matches the W11 PDF rule: 5 chars min and contains 'ronan')
+  bool get _isNameValid =>
+      _enteredName.length >= 5 && _enteredName.toLowerCase().contains('ronan');
+
+  String get _nameValidationMessage =>
+      _isNameValid ? 'Valid' : '5 chars min and should contain ronan';
+
+  Color get _nameValidationColor => _isNameValid ? Colors.green : Colors.red;
+
+  // Quantity validation (between 5 and 10 inclusive)
+  int? get _parsedQuantity => int.tryParse(_enteredQuantity);
+
   bool get _isQuantityValid =>
-      _parsedQuantity != null &&
-      _parsedQuantity! >= 5 &&
-      _parsedQuantity! <= 10;
+      _parsedQuantity != null && _parsedQuantity! >= 5 && _parsedQuantity! <= 10;
+
   String get _quantityValidationMessage =>
       _isQuantityValid ? 'Valid' : 'Quantity must be between 5 and 10';
+
   Color get _quantityValidationColor =>
       _isQuantityValid ? Colors.green : Colors.red;
 
-  // TODO Task 2.2 : add the selected category state
-  GroceryCategory _selectedCategory = GroceryCategory.fruit;
+  // Combined form validation
+  bool get _isFormValid => _isNameValid && _isQuantityValid;
 
-  // TODO Task 2.3 : add a getter isFormValid
-  bool get _isFormValid => isValueValid && _isQuantityValid;
+  void _onCreate() {
+    if (!_isFormValid) return;
 
-  void onCreate() {
-    // TODO Task 2.4 :
-    //  1 - Create a grocery with the name, quantity and category
-    final newGrocery = Grocery(
-      name: itenName,
+    final grocery = Grocery(
+      id: widget.groceryToEdit?.id, // Keeps existing id when editing
+      name: _enteredName,
       quantity: _parsedQuantity!,
       category: _selectedCategory,
     );
-    //  2 - Send it back to the GroceryScreen and close the form
-    Navigator.pop<Grocery>(context, newGrocery);
+
+    Navigator.pop<Grocery>(context, grocery);
   }
 
-  void onCancel() {
-    // Close the modal
+  void _onCancel() {
     Navigator.pop(context);
-  }
-
-  void onNameChanged(String newValue) {
-    setState(() {
-      itenName = newValue;
-    });
   }
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.all(20.0),
+      padding: EdgeInsets.only(
+        left: 16,
+        right: 16,
+        top: 16,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+      ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text("Add a new item", style: TextStyle(fontSize: 20)),
-          TextField(
-            decoration: InputDecoration(label: Text("Title")),
-            onChanged: onNameChanged,
+          Text(
+            _isEditMode ? 'Edit item' : 'Add a new item',
+            style: Theme.of(context).textTheme.titleLarge,
           ),
-          if (showMessage)
-            Text(messageText, style: TextStyle(color: messageColor)),
+          const SizedBox(height: 16),
 
-          // TODO Task 2.1 : add the quantity TextField (digits only) + its message
+          // Title / Name field
           TextField(
+            controller: _nameController,
+            decoration: const InputDecoration(labelText: 'Title'),
+            onChanged: (value) {
+              setState(() {
+                _enteredName = value;
+              });
+            },
+          ),
+          if (_enteredName.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                _nameValidationMessage,
+                style: TextStyle(color: _nameValidationColor),
+              ),
+            ),
+          const SizedBox(height: 12),
+
+          // Quantity field
+          TextField(
+            controller: _quantityController,
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             decoration: const InputDecoration(labelText: 'Quantity'),
             onChanged: (value) {
               setState(() {
-                quantity = value;
+                _enteredQuantity = value;
               });
             },
           ),
-          if (quantity.isNotEmpty)
-            Text(
-              _quantityValidationMessage,
-              style: TextStyle(color: _quantityValidationColor),
+          if (_enteredQuantity.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                _quantityValidationMessage,
+                style: TextStyle(color: _quantityValidationColor),
+              ),
             ),
+          const SizedBox(height: 12),
 
-          // TODO Task 2.2 : add the category DropdownButton
+          // Category dropdown
           DropdownButton<GroceryCategory>(
             value: _selectedCategory,
+            isExpanded: true,
             items: [
               for (final category in GroceryCategory.values)
                 DropdownMenuItem<GroceryCategory>(
                   value: category,
                   child: Row(
                     children: [
-                      Container(width: 16, height: 16, color: category.color),
+                      Container(
+                        width: 16,
+                        height: 16,
+                        color: category.color,
+                      ),
                       const SizedBox(width: 8),
-                      Text(
-                        category.label,
-                      ), // Check if enum uses .label or .name
+                      Text(category.label),
                     ],
                   ),
                 ),
@@ -119,18 +173,20 @@ class _GroceryFormState extends State<GroceryForm> {
               });
             },
           ),
+          const SizedBox(height: 20),
 
-          Spacer(),
-          
+          // Action buttons
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              ElevatedButton(onPressed: onCancel, child: Text("Cancel")),
-              SizedBox(width: 10),
-              // TODO Task 2.3 : disable this button when the form is invalid
+              TextButton(
+                onPressed: _onCancel,
+                child: const Text('Cancel'),
+              ),
+              const SizedBox(width: 8),
               ElevatedButton(
-                onPressed: _isFormValid ? onCreate : null,
-                child: Text("Create"),
+                onPressed: _isFormValid ? _onCreate : null,
+                child: Text(_isEditMode ? 'Save' : 'Create'),
               ),
             ],
           ),

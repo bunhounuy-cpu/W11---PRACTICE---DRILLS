@@ -14,6 +14,13 @@ class GroceryService {
     _groceries.add(grocery);
   }
 
+  void updateGrocery(Grocery updatedGrocery) {
+    final index = _groceries.indexWhere((g) => g.id == updatedGrocery.id);
+    if (index != -1) {
+      _groceries[index] = updatedGrocery;
+    }
+  }
+
   void removeGrocery(String groceryId) {
     Grocery? grocery = _getGroceryFor(groceryId);
     if (grocery == null) {
