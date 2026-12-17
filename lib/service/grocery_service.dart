@@ -29,6 +29,14 @@ class GroceryService {
     _groceries.remove(grocery);
   }
 
+  void reorderGrocery(int oldIndex, int newIndex) {
+    if (oldIndex < newIndex) {
+      newIndex -= 1;
+    }
+    final item = _groceries.removeAt(oldIndex);
+    _groceries.insert(newIndex, item);
+  }
+
   Grocery? _getGroceryFor(String id) {
     return _groceries.where((element) => element.id == id).firstOrNull;
   }

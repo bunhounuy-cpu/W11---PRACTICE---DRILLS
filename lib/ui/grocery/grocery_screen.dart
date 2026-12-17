@@ -45,6 +45,12 @@ class _GroceryScreenState extends State<GroceryScreen> {
     });
   }
 
+  void onReorderGrocery(int oldIndex, int newIndex) {
+    setState(() {
+      widget.groceryService.reorderGrocery(oldIndex, newIndex);
+    });
+  }
+
   void onCreateGrocery() async {
     final newGrocery = await showModalBottomSheet<Grocery>(
       isScrollControlled: true,
@@ -84,8 +90,9 @@ class _GroceryScreenState extends State<GroceryScreen> {
 
     List<Grocery> allGrocery = widget.groceryService.groceries;
     if (allGrocery.isNotEmpty) {
-      content = ListView.builder(
+      content = ReorderableListView.builder(
         itemCount: allGrocery.length,
+        onReorderItem: onReorderGrocery,
         itemBuilder: (context, index) {
           Grocery grocery = allGrocery[index];
           final isSelected = _selectedIds.contains(grocery.id);
